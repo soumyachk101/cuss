@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="100%" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
+ <defs>
+ <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#22c55e" />
+ <stop offset="100%" stop-color="#16a34a" />
+ </linearGradient>
+ <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#3b82f6" />
+ <stop offset="100%" stop-color="#2563eb" />
+ </linearGradient>
+ <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#8b5cf6" />
+ <stop offset="100%" stop-color="#7c3aed" />
+ </linearGradient>
+ <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#f59e0b" />
+ <stop offset="100%" stop-color="#d97706" />
+ </linearGradient>
+ <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#ef4444" />
+ <stop offset="100%" stop-color="#dc2626" />
+ </linearGradient>
+ <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#22c55e" />
+ </marker>
+ <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#3b82f6" />
+ </marker>
+ <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#8b5cf6" />
+ </marker>
+ <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#f59e0b" />
+ </marker>
+ <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#ef4444" />
+ </marker>
+ <marker id="arrowWhite" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="rgba(255,255,255,0.5)" />
+ </marker>
+ <marker id="arrowDashed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="rgba(255,255,255,0.3)" />
+ </marker>
+ </defs>
+
+ <!-- Background -->
+ <rect width="1200" height="780" fill="#0a0a0f" rx="16" />
+
+ <!-- Title -->
+ <text x="600" y="36" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="600" letter-spacing="0.5">API Surface — Request/Response Flow</text>
+ <text x="600" y="56" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="11" font-weight="400">5 Vercel Serverless Functions orchestrating gasless Stellar operations</text>
+
+ <!-- ===== CLAIM FLOW ===== -->
+ <rect x="40" y="75" width="1120" height="200" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="75" width="1120" height="28" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="98" width="1120" height="4" fill="url(#greenGrad)" />
+ <text x="60" y="93" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="600" letter-spacing="1.5">CLAIM FLOW — Recipient Payout</text>
+
+ <!-- Step 1: Resolve -->
+ <rect x="60" y="110" width="240" height="150" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" />
+ <text x="180" y="130" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600">1. GET /resolve</text>
+ <text x="180" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Lookup claim token</text>
+ <text x="180" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">UUID v4 → SHA-256</text>
+ <text x="180" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Supabase query</text>
+ <text x="180" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">200: amount, deadline</text>
+ <text x="180" y="208" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">410: claimed/expired</text>
+ <text x="180" y="230" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Public · Rate: 30/min</text>
+
+ <!-- Arrow 1→2 -->
+ <line x1="300" y1="185" x2="340" y2="185" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" marker-end="url(#arrowWhite)" />
+ <text x="305" y="178" fill="rgba(255,255,255,0.35)" font-size="8">if pending</text>
+
+ <!-- Step 2: Wallet State Machine (Client-side) -->
+ <rect x="340" y="110" width="280" height="150" rx="8" fill="rgba(245,158,11,0.05)" stroke="rgba(245,158,11,0.2)" />
+ <text x="480" y="130" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="600">2. Wallet State Machine</text>
+ <text x="480" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Client-side polling (2s)</text>
+ <text x="480" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">State 1: No Wallet → Install</text>
+ <text x="480" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">State 2: No Account → /sponsor</text>
+ <text x="480" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">State 3: No Trustline → /trustline</text>
+ <text x="480" y="208" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">State 4: Ready → /execute</text>
+ <text x="480" y="230" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Mobile: Desktop fallback</text>
+
+ <!-- Arrow 2→3 -->
+ <line x1="620" y1="185" x2="660" y2="185" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrowBlue)" />
+
+ <!-- Step 3: Sign Inner TX -->
+ <rect x="660" y="110" width="260" height="150" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" />
+ <text x="790" y="130" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="600">3. Sign Inner TX</text>
+ <text x="790" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Recipient wallet signs</text>
+ <text x="790" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">claimClaimableBalance</text>
+ <text x="790" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">XDR returned to app</text>
+ <text x="790" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Source: recipient</text>
+ <text x="790" y="208" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Private key NEVER leaves</text>
+ <text x="790" y="230" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Freighter / WalletKit</text>
+
+ <!-- Arrow 3→4 -->
+ <line x1="920" y1="185" x2="960" y2="185" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrowPurple)" />
+
+ <!-- Step 4: POST /execute -->
+ <rect x="960" y="110" width="200" height="150" rx="8" fill="rgba(139,92,246,0.05)" stroke="rgba(139,92,246,0.2)" />
+ <text x="1060" y="130" text-anchor="middle" fill="#8b5cf6" font-size="11" font-weight="600">4. POST /execute</text>
+ <text x="1060" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Fee-bump + submit</text>
+ <text x="1060" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Inner TX validation</text>
+ <text x="1060" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">begin_claim() lock</text>
+ <text x="1060" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Fee payer co-signs</text>
+ <text x="1060" y="208" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Submit to Horizon</text>
+ <text x="1060" y="230" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">200: tx_hash</text>
+
+ <!-- ===== ACCOUNT SPONSORSHIP FLOW ===== -->
+ <rect x="40" y="295" width="1120" height="180" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="295" width="1120" height="28" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="318" width="1120" height="4" fill="url(#purpleGrad)" />
+ <text x="60" y="313" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="600" letter-spacing="1.5">ACCOUNT SPONSORSHIP FLOW — 2-Phase</text>
+
+ <!-- Phase 1 -->
+ <rect x="60" y="330" width="400" height="130" rx="8" fill="rgba(139,92,246,0.05)" stroke="rgba(139,92,246,0.2)" />
+ <text x="260" y="350" text-anchor="middle" fill="#8b5cf6" font-size="11" font-weight="600">Phase 1: Build Unsigned TX</text>
+ <text x="260" y="368" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">POST /api/account/:token/sponsor</text>
+ <text x="260" y="383" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">No body required</text>
+ <text x="260" y="398" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">beginSponsoringFutureReserves</text>
+ <text x="260" y="413" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">createAccount (0 XLM)</text>
+ <text x="260" y="428" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">changeTrust (USDC)</text>
+ <text x="260" y="443" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">endSponsoringFutureReserves</text>
+ <text x="260" y="455" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Returns: unsigned_tx_xdr</text>
+
+ <!-- Arrow Phase 1 → Phase 2 -->
+ <line x1="460" y1="395" x2="500" y2="395" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrowPurple)" />
+ <text x="465" y="388" fill="rgba(255,255,255,0.35)" font-size="8">client signs</text>
+
+ <!-- Phase 2 -->
+ <rect x="500" y="330" width="400" height="130" rx="8" fill="rgba(139,92,246,0.05)" stroke="rgba(139,92,246,0.2)" />
+ <text x="700" y="350" text-anchor="middle" fill="#8b5cf6" font-size="11" font-weight="600">Phase 2: Co-sign &amp; Submit</text>
+ <text x="700" y="368" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">POST with signed_tx_xdr</text>
+ <text x="700" y="383" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Field-by-field validation</text>
+ <text x="700" y="398" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">begin_gasless_op() lock</text>
+ <text x="700" y="413" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Fee payer co-signs</text>
+ <text x="700" y="428" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Submit to Horizon</text>
+ <text x="700" y="455" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">200: success · 0 XLM from recipient</text>
+
+ <!-- Arrow to Success -->
+ <line x1="900" y1="395" x2="940" y2="395" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrowGreen)" />
+
+ <!-- Success -->
+ <rect x="940" y="350" width="220" height="90" rx="8" fill="rgba(34,197,94,0.05)" stroke="rgba(34,197,94,0.2)" />
+ <text x="1050" y="370" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600">Account Active</text>
+ <text x="1050" y="388" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Account created</text>
+ <text x="1050" y="403" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">USDC trustline set</text>
+ <text x="1050" y="418" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Reserve sponsored</text>
+ <text x="1050" y="433" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Recipient pays 0 XLM</text>
+
+ <!-- ===== SYNC FLOW ===== -->
+ <rect x="40" y="495" width="1120" height="100" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="495" width="1120" height="28" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="518" width="1120" height="4" fill="url(#amberGrad)" />
+ <text x="60" y="513" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="600" letter-spacing="1.5">CAMPAIGN SYNC FLOW — Balance ID Resolution</text>
+
+ <rect x="60" y="530" width="180" height="50" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" />
+ <text x="150" y="550" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">POST /api/campaign/sync</text>
+ <text x="150" y="565" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">txHash + campaignId</text>
+
+ <line x1="240" y1="555" x2="280" y2="555" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" marker-end="url(#arrowWhite)" />
+
+ <rect x="280" y="530" width="200" height="50" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" />
+ <text x="380" y="550" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">Horizon Effects</text>
+ <text x="380" y="565" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Read transaction effects</text>
+
+ <line x1="480" y1="555" x2="520" y2="555" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" marker-end="url(#arrowWhite)" />
+
+ <rect x="520" y="530" width="200" height="50" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" />
+ <text x="620" y="550" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">Match Recipients</text>
+ <text x="620" y="565" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">By claimant address</text>
+
+ <line x1="720" y1="555" x2="760" y2="555" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" marker-end="url(#arrowWhite)" />
+
+ <rect x="760" y="530" width="180" height="50" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" />
+ <text x="850" y="550" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">Write Balance IDs</text>
+ <text x="850" y="565" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Update Supabase</text>
+
+ <line x1="940" y1="555" x2="980" y2="555" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" marker-end="url(#arrowWhite)" />
+
+ <rect x="980" y="530" width="180" height="50" rx="6" fill="rgba(139,92,246,0.05)" stroke="rgba(139,92,246,0.2)" />
+ <text x="1070" y="550" text-anchor="middle" fill="#8b5cf6" font-size="10" font-weight="600">Registry Update</text>
+ <text x="1070" y="565" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">mark_balance_created</text>
+
+ <!-- ===== SECURITY CONTROLS ===== -->
+ <rect x="40" y="615" width="1120" height="130" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="615" width="1120" height="28" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="638" width="1120" height="4" fill="url(#redGrad)" />
+ <text x="60" y="633" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="600" letter-spacing="1.5">SECURITY CONTROLS — Per-Endpoint</text>
+
+ <rect x="60" y="650" width="240" height="80" rx="6" fill="rgba(239,68,68,0.03)" stroke="rgba(239,68,68,0.1)" />
+ <text x="180" y="668" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="600">Rate Limiting</text>
+ <text x="180" y="683" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">resolve: 30/min</text>
+ <text x="180" y="698" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">execute: 10/min + 5 attempts</text>
+ <text x="180" y="720" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Per IP address</text>
+
+ <rect x="330" y="650" width="240" height="80" rx="6" fill="rgba(239,68,68,0.03)" stroke="rgba(239,68,68,0.1)" />
+ <text x="450" y="668" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="600">Atomic Locking</text>
+ <text x="450" y="683" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">begin_claim() for claims</text>
+ <text x="450" y="698" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">begin_gasless_op() for sponsor</text>
+ <text x="450" y="720" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Counter caps at 5</text>
+
+ <rect x="600" y="650" width="240" height="80" rx="6" fill="rgba(239,68,68,0.03)" stroke="rgba(239,68,68,0.1)" />
+ <text x="720" y="668" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="600">Inner TX Validation</text>
+ <text x="720" y="683" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Operation count = 1</text>
+ <text x="720" y="698" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Type, source, asset checked</text>
+ <text x="720" y="720" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Balance ID verified</text>
+
+ <rect x="870" y="650" width="240" height="80" rx="6" fill="rgba(239,68,68,0.03)" stroke="rgba(239,68,68,0.1)" />
+ <text x="990" y="668" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="600">Token Burning</text>
+ <text x="990" y="683" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Replay impossible</text>
+ <text x="990" y="698" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Non-custodial keys</text>
+ <text x="990" y="720" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Secrets server-side only</text>
+</svg>

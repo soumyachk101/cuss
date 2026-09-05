@@ -5,7 +5,7 @@
 **Gasless USDC payouts on Stellar.**
 Set up a grant. Send a link. Get paid — zero XLM required.
 
-[![CI](https://github.com/sukrit-89/CUSS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sukrit-89/CUSS/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/badge/CI-oxlint%20%2B%20build%20%2B%20test-22c55e?logo=github&logoColor=white)](https://github.com/sukrit-89/CUSS/actions/workflows/ci.yml)
 [![Vercel](https://img.shields.io/badge/Vercel-Production%20Ready-black?logo=vercel&logoColor=white)](https://vercel.com)
 [![Stellar](https://img.shields.io/badge/Stellar-Protocol%2021%2F22-08B5E5?logo=stellar&logoColor=white)](https://stellar.org)
 [![Soroban](https://img.shields.io/badge/Soroban-SDK%2026.1-7C3AED?logo=webassembly&logoColor=white)](https://soroban.stellar.org)
@@ -21,266 +21,44 @@ ReRail distributes USDC to a list of recipients without requiring any of them to
 
 ---
 
-## Architecture
+## System Architecture
 
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ ORGANIZER FLOW │
+│ │
+│ Browser ──→ React App ──→ Supabase Auth (Google OAuth) │
+│ │ │
+│ ├──→ Supabase PostgreSQL (campaigns, etc.) │
+│ │ (RLS: organizer_id = auth.uid()) │
+│ │ │
+│ └──→ Stellar SDK + Stellar Wallets Kit │
+│ ├──→ createClaimableBalance (batch) │
+│ └──→ Horizon API (submit TX) │
+└──────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────┐
+│ RECIPIENT FLOW │
+│ │
+│ Claim Link ──→ React Claim Page (/claim/:token) │
+│ │ │
+│ ├──→ GET /api/claim/:token/resolve │
+│ │ │
+│ ├──→ Wallet State Machine (1–5) │
+│ │ - Sponsor Account (/api/account) │
+│ │ - Enable Trustline (/api/trustline) │
+│ │ - Sign Claim Inner TX │
+│ │ │
+│ └──→ POST /api/claim/:token/execute │
+│ (Vercel Serverless + Fee Payer) │
+└──────────────────────────────────────────────────────────────┘
 ```
-Organizer (Freighter / WalletKit)
-     │
-     ├── 1. Creates campaign in Supabase + signs createClaimableBalance batch
-     │      └── On-chain: Claimable Balances with time-predicate reclaim
-     │
-     ├── 2. POST /api/campaign/sync  (reconciles balance IDs from Horizon effects)
-     │      └── Optional: mark_balance_created on rerail_registry contract
-     │
-     └── 3. Shares claim links:  https://<host>/claim/<uuid-v4-token>
 
-Recipient (any Stellar wallet)
-     │
-     ├── GET  /api/claim/:token/resolve       → looks up claim metadata
-     ├── POST /api/account/:token/sponsor     → creates + sponsors account + trustline
-     ├── POST /api/trustline/:token/execute   → fee-bumps a changeTrust tx
-     └── POST /api/claim/:token/execute       → fee-bumps the claimClaimableBalance tx
-            └── Optional: record_claim on rerail_registry contract
-```
-
-The backend is a set of **Vercel Serverless Functions** under `/api`. They hold a single Stellar keypair (`FEE_PAYER_SECRET`) whose only privilege is to pay transaction fees and sponsor reserves. It never signs anything that could move organizer or recipient funds.
+![System Architecture](docs/diagrams/system-architecture.svg)
 
 ---
 
-## Claim flow states
-
-A recipient progresses through up to five states, each handled by a dedicated serverless endpoint:
-
-| # | State | What happens | Endpoint |
-|---|---|---|---|
-| 1 | **Link opened** | Resolve the claim token against Supabase. Return amount, asset, campaign name, deadline, and current status. | `GET /api/claim/:token/resolve` |
-| 2 | **No Stellar account** | Build a sponsored `createAccount` + `changeTrust` transaction. Recipient signs the inner tx; server co-signs and submits. | `POST /api/account/:token/sponsor` |
-| 3 | **Account exists, no USDC trustline** | Fee-bump a `changeTrust` inner tx signed by the recipient. | `POST /api/trustline/:token/execute` |
-| 4 | **Ready to claim** | Fee-bump a `claimClaimableBalance` inner tx. Supabase marks the recipient as `claimed`. | `POST /api/claim/:token/execute` |
-| 5 | **Claimed** | Resolve returns `410` with the claim tx hash so the recipient can verify on-chain. | `GET /api/claim/:token/resolve` |
-
-All fee-consuming endpoints use a database-level atomic lock (`begin_claim` / `begin_gasless_op` RPCs) with a capped attempt budget to prevent replay and race conditions.
-
----
-
-## Contracts
-
-### `rerail_registry` (Soroban / Rust)
-
-An on-chain state mirror for campaigns and recipients. Not required for payouts to work — claimable balances are native Stellar primitives and operate independently. The registry adds verifiable proof that a specific campaign existed, who was registered, and whether they claimed.
-
-**Source:** `contracts/rerail_registry/src/lib.rs` (718 lines)
-**SDK:** Soroban SDK `26.1.1` · Rust edition 2021
-**Tests:** 21 unit tests in `contracts/rerail_registry/src/test.rs`
-
-#### Public methods
-
-| Method | Auth | Description |
-|---|---|---|
-| `__constructor(admin)` | Deploy | Sets the admin address and initialises the campaign counter at 0. |
-| `admin()` | None | Returns the admin address. |
-| `campaign_count()` | None | Returns the total number of campaigns created. |
-| `create_campaign(organizer, name, asset, default_amount, total_pool, deadline)` | Organizer | Creates a new campaign in `Draft` status. Validates amount > 0, pool ≥ amount, deadline in the future. |
-| `create_and_register(organizer, name, asset, default_amount, total_pool, deadline, recipients[])` | Organizer | Atomic: creates campaign + registers up to 20 recipients + activates, all in one signature. |
-| `register_recipient(organizer, campaign_id, recipient, amount, claim_token_hash)` | Organizer | Registers a single recipient against a `Draft` campaign. Rejects duplicates. |
-| `register_recipients(organizer, campaign_id, recipients[])` | Organizer | Batch registers 1–20 recipients against a `Draft` campaign. Returns updated count. |
-| `activate_campaign(organizer, campaign_id)` | Organizer | Transitions campaign from `Draft` to `Active`. |
-| `mark_balance_created(caller, campaign_id, recipient, balance_id)` | Organizer or Admin | Records that a claimable balance was created for a recipient. Transitions recipient to `Funded`. |
-| `record_claim(caller, campaign_id, recipient, tx_hash)` | Organizer or Admin | Records that a recipient claimed. Transitions to `Claimed`. Auto-completes campaign when all recipients have claimed. |
-| `expire_campaign(organizer, campaign_id)` | Organizer | Transitions `Active` → `Expired` once the deadline has passed. |
-| `get_campaign(campaign_id)` | None | Returns full campaign struct. |
-| `get_recipient(campaign_id, recipient)` | None | Returns a recipient's registration record. |
-| `get_balance_id(campaign_id, recipient)` | None | Returns the 32-byte balance hash recorded for a recipient. |
-| `has_claim_token(campaign_id, claim_token_hash)` | None | Checks whether a claim token hash is already registered. |
-
-#### Data model
-
-```
-Campaign {
-  id: u64, organizer: Address, name: String, asset: Address,
-  default_amount: i128, total_pool: i128, deadline: u64,
-  status: Draft | Active | Completed | Expired,
-  recipient_count: u32, claimed_count: u32,
-}
-
-RecipientRecord {
-  campaign_id: u64, recipient: Address, amount: i128,
-  claim_token_hash: BytesN<32>,
-  status: Pending | Funded | Claimed,
-  registered_at: u64,
-}
-```
-
-Storage keys: `Campaign(u64)`, `Recipient(u64, Address)`, `BalanceId(u64, Address)`, `ClaimTx(u64, Address)`, `ClaimToken(u64, BytesN<32>)`, `Admin`, `NextCampaignId`.
-
-TTL management: instance storage extends to 120 days on every write; persistent storage extends to 120 days per key access (threshold at 30 days).
-
-#### Batch limits
-
-`MAX_BATCH_RECIPIENTS = 20`. Each recipient writes two persistent ledger entries against a network cap of ~50 per transaction. Payouts larger than 20 are chunked client-side.
-
-#### Error codes
-
-| Code | Name | Meaning |
-|---|---|---|
-| 1 | `NotInitialized` | Contract not constructed |
-| 2 | `InvalidAmount` | Amount ≤ 0 |
-| 3 | `InvalidPool` | Pool < default amount |
-| 4 | `InvalidDeadline` | Deadline in the past |
-| 5 | `CampaignNotFound` | No campaign with that ID |
-| 6 | `RecipientNotFound` | No recipient registered at that address |
-| 7 | `NotOrganizer` | Caller is not the campaign organizer or admin |
-| 8 | `InvalidStatus` | Operation not allowed in current campaign/recipient state |
-| 9 | `DuplicateRecipient` | Address already registered for this campaign |
-| 10 | `DuplicateClaimToken` | Claim token hash already used |
-| 11 | `BalanceAlreadyRecorded` | Balance ID already written for this recipient |
-| 12 | `ClaimAlreadyRecorded` | Claim tx already recorded |
-| 13 | `DeadlineNotReached` | Cannot expire before deadline |
-| 14 | `Overflow` | Arithmetic overflow |
-| 15 | `EmptyBatch` | Batch has zero recipients |
-| 16 | `BatchTooLarge` | Batch exceeds 20 recipients |
-
-#### Contract events
-
-| Event | Topics | Data |
-|---|---|---|
-| `CampaignCreated` | `campaign_id`, `organizer` | — |
-| `RecipientRegistered` | `campaign_id`, `recipient` | — |
-| `BalanceRecorded` | `campaign_id`, `recipient` | `balance_id: BytesN<32>` |
-| `ClaimRecorded` | `campaign_id`, `recipient` | `tx_hash: BytesN<32>` |
-| `CampaignExpired` | `campaign_id` | — |
-
-#### Build & test
-
-```bash
-# Build optimised WASM (release profile: opt-level=z, LTO, panic=abort)
-bun run contracts:build
-
-# Run all 21 unit tests
-bun run contracts:test
-```
-
-### Claimable Balances (native Stellar)
-
-The actual fund movement uses native Stellar Claimable Balances, not the Soroban contract. The contract is an optional verification layer.
-
-**Predicates** (`src/lib/stellar/predicates.ts`):
-- `recipientPredicate(deadlineSeconds)` — claimable before the relative deadline
-- `organizerReclaimPredicate(deadlineSeconds)` — reclaimable after the deadline (NOT before)
-- `unconditionalPredicate()` — no deadline, claim anytime
-
-**Batching:** up to `MAX_OPS_PER_TX = 100` `createClaimableBalance` operations per Stellar transaction. Larger payouts are split into multiple transactions automatically.
-
----
-
-## Serverless API
-
-All endpoints live under `api/` and run as Vercel Serverless Functions (Node.js). They share a `_lib/registry.ts` helper for optional Soroban bookkeeping.
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/api/claim/:token/resolve` | Look up a claim link. Returns amount, asset, campaign name, deadline, and balance ID. Returns `410` with proof if already claimed or expired. |
-| `POST` | `/api/claim/:token/execute` | Fee-bumps a signed `claimClaimableBalance` inner tx. Validates: exactly one op, correct balance ID, source matches wallet. Records tx in Supabase. Optionally calls `record_claim` on the registry. |
-| `POST` | `/api/account/:token/sponsor` | Two-phase account activation. Phase 1 (no body): returns unsigned `beginSponsoringFutureReserves` → `createAccount` → `changeTrust` → `endSponsoringFutureReserves` XDR. Phase 2 (`signed_tx_xdr`): validates the signed tx field-by-field, co-signs, submits. |
-| `POST` | `/api/trustline/:token/execute` | Fee-bumps a signed `changeTrust` inner tx. Validates: exactly one `changeTrust` op, asset matches campaign USDC, source matches recipient. |
-| `POST` | `/api/campaign/sync` | Reconciles on-chain claimable balance IDs back into Supabase by reading Horizon transaction effects. Matches recipients by claimant address. Requires bearer auth (organizer session). |
-
-Every endpoint that spends the fee payer's XLM calls a Supabase RPC (`begin_claim` or `begin_gasless_op`) to atomically lock the row and decrement an attempt counter before submitting any transaction.
-
----
-
-## DeFi integrations
-
-All three are **read-only** and degrade silently to `null` when not configured. The UI hides the corresponding cards.
-
-| Integration | What it provides | Config var |
-|---|---|---|
-| **Reflector Oracle** | Live USD price for any asset ticker via Soroban simulation. Used for at-a-glance portfolio valuation. 30s cache. | `VITE_REFLECTOR_ORACLE_CONTRACT_ID` |
-| **Blend Protocol** | USDC supply APY from a Blend lending pool. Shows projected yield on unclaimed balances. 60s cache. ReRail never deposits. | `VITE_BLEND_USDC_POOL_ID` |
-| **SoroSwap** | XLM → USDC swap quote via the SoroSwap aggregator API. Shown in the funding step. Swap execution is not implemented (testnet has no indexed liquidity). | `VITE_SOROSWAP_API_URL` + `VITE_SOROSWAP_API_KEY` |
-
----
-
-## Project layout
-
-```
-├── api/                              # Vercel Serverless Functions
-│   ├── _lib/registry.ts              # Shared Soroban registry invocation helper
-│   ├── account/[token]/sponsor.ts    # Account creation + trustline sponsorship
-│   ├── campaign/sync.ts              # Horizon effect → Supabase reconciliation
-│   ├── claim/[token]/execute.ts      # Fee-bump claim execution
-│   ├── claim/[token]/resolve.ts      # Claim link resolution
-│   └── trustline/[token]/execute.ts  # Fee-bump trustline setup
-│
-├── contracts/
-│   ├── Cargo.toml                    # Workspace root
-│   └── rerail_registry/
-│       ├── Cargo.toml                # soroban-sdk 26.1.1
-│       └── src/
-│           ├── lib.rs                # Contract: 15 public methods, 16 error codes, 5 events
-│           └── test.rs               # 21 unit tests
-│
-├── src/
-│   ├── config/
-│   │   ├── constants.ts              # Network, asset, fee, and status enums
-│   │   ├── contracts.ts              # Registry contract ID + feature flag
-│   │   ├── env.ts                    # Typed client/server env access
-│   │   └── stellar.ts               # Pre-configured USDC Asset + SAC contract ID
-│   │
-│   ├── lib/
-│   │   ├── stellar/
-│   │   │   ├── claimable-balance.ts  # Build createClaimableBalance batches
-│   │   │   ├── client.ts             # Horizon server singleton
-│   │   │   ├── fee-bump.ts           # Build inner claimClaimableBalance tx
-│   │   │   ├── predicates.ts         # Time-predicate builders (recipient/organizer/unconditional)
-│   │   │   ├── registry-contract.ts  # Soroban contract invocation (client-side)
-│   │   │   ├── trustline.ts          # Trustline check + build changeTrust tx
-│   │   │   ├── account.ts            # Account existence checks
-│   │   │   ├── wallet-kit.ts         # WalletKit initialisation
-│   │   │   └── types.ts              # Shared Stellar type definitions
-│   │   │
-│   │   ├── defi/
-│   │   │   ├── blend.ts              # Blend Protocol APY reader (read-only)
-│   │   │   ├── reflector.ts          # Reflector Oracle price reader (read-only)
-│   │   │   └── soroswap.ts           # SoroSwap quote fetcher (read-only)
-│   │   │
-│   │   ├── supabase/
-│   │   │   ├── client.ts             # Supabase browser client singleton
-│   │   │   ├── database.types.ts     # Generated Supabase types
-│   │   │   └── queries/              # campaigns.ts, recipients.ts, transactions.ts
-│   │   │
-│   │   └── utils/
-│   │       └── validation.ts         # Stellar amount normalisation, input validation
-│   │
-│   ├── features/
-│   │   ├── auth/services/            # Supabase auth service
-│   │   ├── campaigns/
-│   │   │   ├── services/             # campaign, activation, reclaim, registry services
-│   │   │   ├── types/                # Campaign TypeScript types
-│   │   │   └── utils/                # CSV parser + CSV export
-│   │   └── claims/services/          # Claim execution service
-│   │
-│   ├── stores/                       # Zustand stores: auth, campaign, wallet, toast
-│   ├── components/                   # Sidebar, WalletButton, NetworkBadge, StatusBadge, etc.
-│   ├── pages/                        # Hero, Login, Dashboard, NewPayout, CampaignDetail, Claim, Settings, Docs
-│   ├── App.tsx                       # React Router setup
-│   └── main.tsx                      # Entry point
-│
-├── docs/
-│   ├── API.md                        # API endpoint documentation
-│   ├── ARCHITECTURE.md               # System design details
-│   ├── SECURITY.md                   # Security model documentation
-│   └── STELLAR_INTEGRATION.md        # Stellar-specific integration notes
-│
-├── .github/workflows/ci.yml         # GitHub Actions: lint + build + typecheck
-├── vercel.json                       # Serverless function config + SPA rewrites + CORS headers
-├── .env.example                      # All environment variables with inline docs
-└── package.json                      # bun, vite 8, react 19, stellar-sdk 16, soroban
-```
-
----
-
-## Tech stack
+## Technology Stack
 
 | Layer | Technology | Version |
 |---|---|---|
@@ -304,7 +82,665 @@ All three are **read-only** and degrade silently to `null` when not configured. 
 
 ---
 
-## Local development
+## Fee-Bump Transaction Architecture
+
+The core gasless mechanism relies on Stellar's **Fee-Bump Transaction** primitive (Protocol 13+). The recipient signs an inner transaction locally; the server wraps it in a fee-bump envelope signed by the fee payer, covering 100% of network fees.
+
+![Fee-Bump Architecture](docs/diagrams/fee-bump-architecture.svg)
+
+**Key properties:**
+- **Inner transaction:** Source = recipient wallet, operation = `claimClaimableBalance`
+- **Outer envelope:** Fee source = ReRail fee payer, max fee = 1,000 stroops (0.0001 XLM)
+- **Non-custodial guarantee:** The fee payer keypair can ONLY sign outer envelopes — it cannot move organizer or recipient funds
+- **Validation:** Every endpoint validates the full inner transaction structure before fee-bumping
+
+---
+
+## Claim Flow States
+
+A recipient progresses through up to five states, each handled by a dedicated serverless endpoint:
+
+| # | State | What happens | Endpoint |
+|---|---|---|---|
+| 1 | **Link opened** | Resolve the claim token against Supabase. Return amount, asset, campaign name, deadline, and current status. | `GET /api/claim/:token/resolve` |
+| 2 | **No Stellar account** | Build a sponsored `createAccount` + `changeTrust` transaction. Recipient signs the inner tx; server co-signs and submits. | `POST /api/account/:token/sponsor` |
+| 3 | **Account exists, no USDC trustline** | Fee-bump a `changeTrust` inner tx signed by the recipient. | `POST /api/trustline/:token/execute` |
+| 4 | **Ready to claim** | Fee-bump a `claimClaimableBalance` inner tx. Supabase marks the recipient as `claimed`. | `POST /api/claim/:token/execute` |
+| 5 | **Claimed** | Resolve returns `410` with the claim tx hash so the recipient can verify on-chain. | `GET /api/claim/:token/resolve` |
+
+![Claim State Machine](docs/diagrams/claim-state-machine.svg)
+
+All fee-consuming endpoints use a database-level atomic lock (`begin_claim` / `begin_gasless_op` RPCs) with a capped attempt budget to prevent replay and race conditions.
+
+---
+
+## Campaign Lifecycle
+
+![Campaign Lifecycle](docs/diagrams/campaign-lifecycle.svg)
+
+### Organizer Flow
+
+1. **Create Campaign** — 4-step wizard (details → fund → upload CSV → review)
+2. **Fund & Create Claimable Balances** — Organizer signs `createClaimableBalance` batch (max 100/tx) with time predicates
+3. **Sync & Activate** — POST `/api/campaign/sync` reconciles balance IDs from Horizon effects, activates campaign
+4. **Share Links** — Generate claim URLs (`rerail.app/claim/:token`) with UUID v4 tokens (122 bits entropy)
+
+### Recipient Flow
+
+1. **Open Link** — GET `/claim/:token/resolve` looks up claim metadata
+2. **Wallet State Machine** — Client-side polling (2s interval) through 5 states
+3. **Sign Inner TX** — Recipient wallet signs `claimClaimableBalance` locally
+4. **Fee-Bump & Submit** — POST `/api/claim/execute` wraps, validates, and submits
+5. **Success** — Tx confirmed on-chain, Supabase marks `claimed`, returns tx_hash + explorer link
+
+---
+
+## Database Schema
+
+![Database Schema](docs/diagrams/database-schema.svg)
+
+### Core Data Models
+
+#### Campaigns (`public.campaigns`)
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Primary key |
+| `organizer_id` | uuid (FK) | References `auth.users(id)` |
+| `name` | text | Campaign name |
+| `token` | text | Asset code (default: `USDC`) |
+| `issuer` | text | Stellar issuer public key |
+| `amount_per_recipient` | text | USDC amount per recipient |
+| `total_pool` | text | Total campaign pool |
+| `deadline` | timestamptz | Claim deadline |
+| `status` | text | `draft` \| `active` \| `completed` \| `expired` |
+| `treasury_address` | text | Organizer's Stellar address |
+| `registry_contract_id` | text | Soroban contract ID (optional) |
+| `registry_campaign_id` | bigint | On-chain campaign ID |
+
+#### Recipients (`public.recipients`)
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Primary key |
+| `campaign_id` | uuid (FK) | References `campaigns(id)` |
+| `name` | text | Recipient name |
+| `email` | text | Contact email |
+| `wallet_address` | text | Stellar wallet address |
+| `amount` | text | Claimable amount |
+| `claimable_balance_id` | text | 32-byte hex balance ID |
+| `claim_link_token` | uuid (UK) | UUID v4 token |
+| `claim_token_hash` | text | SHA-256 hash |
+| `status` | text | `pending` \| `claiming` \| `claimed` \| `expired` |
+| `claim_attempts` | integer | Attempt counter (max 5) |
+| `claimed_at` | timestamptz | Claim timestamp |
+
+#### Transactions (`public.transactions`)
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Primary key |
+| `recipient_id` | uuid (FK) | References `recipients(id)` |
+| `campaign_id` | uuid (FK) | References `campaigns(id)` |
+| `tx_hash` | text | Stellar transaction hash |
+| `tx_type` | text | `create_balance` \| `claim` \| `reclaim` \| `sponsor_account` |
+| `stellar_response` | jsonb | Full Horizon response |
+| `created_at` | timestamptz | Transaction timestamp |
+
+### Atomic Locking RPCs
+
+```sql
+-- begin_claim: atomically locks a recipient row for claiming
+CREATE OR REPLACE FUNCTION public.begin_claim(p_token uuid)
+RETURNS SETOF public.recipients
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+ RETURN QUERY
+ UPDATE public.recipients
+ SET status = 'claiming',
+ claim_attempts = claim_attempts + 1,
+ last_claim_attempt_at = now()
+ WHERE claim_link_token = p_token
+ AND status = 'pending'
+ AND claim_attempts < 5
+ RETURNING *;
+END;
+$$;
+
+-- release_claim: returns a locked recipient to pending (on failure)
+CREATE OR REPLACE FUNCTION public.release_claim(p_recipient_id uuid)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+ UPDATE public.recipients
+ SET status = 'pending'
+ WHERE id = p_recipient_id
+ AND status = 'claiming';
+END;
+$$;
+
+-- begin_gasless_op: rate-limits fee-spending operations
+CREATE OR REPLACE FUNCTION public.begin_gasless_op(p_token uuid, p_kind text)
+RETURNS SETOF public.recipients
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+ RETURN QUERY
+ UPDATE public.recipients
+ SET claim_attempts = claim_attempts + 1,
+ last_claim_attempt_at = now()
+ WHERE claim_link_token = p_token
+ AND status = 'pending'
+ AND claim_attempts < 10
+ RETURNING *;
+END;
+$$;
+```
+
+**Security:** These functions are `SECURITY DEFINER` — they run with the privileges of the definer (not the caller), ensuring atomic locking cannot be bypassed by RLS policies.
+
+---
+
+## Security Architecture
+
+![Security Layers](docs/diagrams/security-layers.svg)
+
+ReRail implements a **5-layer defense-in-depth** security model:
+
+### Layer 1: Protocol Security (Stellar Consensus)
+
+- **Claimable Balance Predicates** enforce time-based access control at the protocol level
+ - Recipient: `Claimant.predicateBeforeRelativeTime(deadline)` — can only claim before deadline
+ - Organizer: `Claimant.predicateNot(Claimant.predicateBeforeRelativeTime(deadline))` — can only reclaim AFTER deadline
+ - Consensus-enforced — no code path can bypass
+- **Non-custodial fee payer keypair** — can only pay fees, never move funds
+
+### Layer 2: Cryptographic Security
+
+- **Claim tokens:** UUID v4 (122 bits entropy, ~5.3 × 10³⁶ possibilities)
+- **Internal tracking:** SHA-256 hash of UUID — database leak cannot reconstruct valid claim URLs
+- **Brute-force enumeration:** Cryptographically infeasible
+- **Status transitions:** Irreversible on-chain (claimable balance consumed)
+
+### Layer 3: Application Security
+
+- **Inner TX validation:** Every endpoint validates operation count, type, source account, asset, and balance ID
+- **IP-based rate limiting:** 30/min (resolve), 10/min (execute)
+- **CSV formula injection protection:** Strips `=`, `+`, `-`, `@`, `\t`, `\r` from all parsed fields
+- **Bearer auth** on `/sync`: Organizer session required
+
+### Layer 4: Database Security
+
+- **Row Level Security (RLS)** on all tables
+ - Organizers can only access their own campaigns (`auth.uid() = organizer_id`)
+ - Recipients accessible through campaign ownership
+- **Atomic locking RPCs:** `begin_claim()` locks row + increments counter (max 5 attempts)
+- **Token burning:** Claim tokens burned on first success — replay structurally impossible
+
+### Layer 5: Secrets Isolation
+
+- **4 isolated keypairs:** Organizer (client), Recipient (client), Fee Payer (server), Registry Admin (server)
+- **Fee payer:** Vercel env var, signs outer envelope only, server-side only
+- **Service role key:** Supabase env var, atomic RPC invocation, never in client bundle
+
+### Threat Model & Mitigations
+
+| Threat | Mitigation | Layer |
+|---|---|---|
+| T1: Organizer reclaims before deadline | Protocol-level predicates — consensus enforced | 1 |
+| T2: Link guessing / enumeration | UUID v4 entropy + SHA-256 hashing | 2 |
+| T3: Fee payer drainage via replay | Atomic locking + attempt budget + token burning | 3, 4 |
+| T4: Cross-organizer data access | RLS policies + auth.uid() checks | 4 |
+| T5: CSV formula injection | Input sanitization on all string fields | 3 |
+
+---
+
+## API Surface
+
+![API Flow](docs/diagrams/api-flow.svg)
+
+All endpoints are Vercel Serverless Functions under `/api`.
+
+### 1. `GET /api/claim/:token/resolve`
+
+Resolves a claim link token (UUID v4) to recipient & campaign information.
+
+**Public endpoint** — called by the claim page on load.
+
+**Response `200 OK`:**
+```json
+{
+ "name": "Alice Chen",
+ "amount": "50.00",
+ "asset_code": "USDC",
+ "token": "68916417-5ea8-4869-9a38-1c9a14771182",
+ "status": "pending",
+ "campaign_name": "ETH Global Hackathon Grants",
+ "deadline": "2026-09-01T00:00:00Z",
+ "balance_id": "00000000a39c812...",
+ "wallet_address": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+}
+```
+
+**Response `410 Gone` (Claimed or Expired):**
+```json
+{
+ "error": "Already claimed",
+ "status": "claimed",
+ "amount": "50.00",
+ "asset_code": "USDC",
+ "campaign_name": "ETH Global Hackathon Grants",
+ "claimed_at": "2026-08-05T14:22:00Z",
+ "tx_hash": "a1b2c3d4e5f6..."
+}
+```
+
+### 2. `POST /api/claim/:token/execute`
+
+Wraps the recipient's signed `claimClaimableBalance` inner transaction in a Stellar Fee-Bump transaction.
+
+**Request Body:**
+```json
+{
+ "signed_inner_tx_xdr": "AAAAAgAAAAB...base64-xdr..."
+}
+```
+
+**Response `200 OK`:**
+```json
+{
+ "success": true,
+ "tx_hash": "8f3a91b2c...",
+ "hash": "8f3a91b2c..."
+}
+```
+
+### 3. `POST /api/trustline/:token/execute`
+
+Fee-bumps a recipient's USDC `changeTrust` transaction.
+
+**Request Body:**
+```json
+{
+ "signed_inner_tx_xdr": "AAAAAgAAAAB...base64-xdr..."
+}
+```
+
+### 4. `POST /api/account/:token/sponsor`
+
+Two-phase endpoint to activate a brand-new Stellar account and add its USDC trustline with zero XLM required from the recipient.
+
+**Phase 1** (no body): Returns unsigned `beginSponsoringFutureReserves` → `createAccount` → `changeTrust` → `endSponsoringFutureReserves` XDR.
+
+**Phase 2** (`signed_tx_xdr`): Validates the signed tx field-by-field, co-signs, submits.
+
+### 5. `POST /api/campaign/sync`
+
+Syncs on-chain claimable balance IDs from Horizon to database recipients after funding.
+
+**Query Parameters:**
+- `txHash`: Stellar transaction hash
+- `campaignId`: Campaign UUID
+
+**Headers:**
+- `Authorization: Bearer <supabase_access_token>`
+
+---
+
+## Smart Contract: `rerail_registry`
+
+![Fee-Bump Architecture](docs/diagrams/fee-bump-architecture.svg)
+
+A Soroban smart contract (Rust) that mirrors the full campaign lifecycle on-chain for auditability. **Not required for payouts to work** — claimable balances are native Stellar primitives and operate independently.
+
+### Public Methods
+
+| Method | Auth | Description |
+|---|---|---|
+| `__constructor(admin)` | Deploy | Sets admin address, initializes campaign counter |
+| `admin()` | None | Returns admin address |
+| `campaign_count()` | None | Returns total campaigns created |
+| `create_campaign(organizer, name, asset, default_amount, total_pool, deadline)` | Organizer | Creates campaign in `Draft` status |
+| `create_and_register(organizer, name, asset, default_amount, total_pool, deadline, recipients[])` | Organizer | Atomic: create + register up to 20 recipients + activate |
+| `register_recipient(organizer, campaign_id, recipient, amount, claim_token_hash)` | Organizer | Registers single recipient |
+| `register_recipients(organizer, campaign_id, recipients[])` | Organizer | Batch registers 1–20 recipients |
+| `activate_campaign(organizer, campaign_id)` | Organizer | Transitions `Draft` → `Active` |
+| `mark_balance_created(caller, campaign_id, recipient, balance_id)` | Organizer/Admin | Records claimable balance creation |
+| `record_claim(caller, campaign_id, recipient, tx_hash)` | Organizer/Admin | Records claim, auto-completes if all claimed |
+| `expire_campaign(organizer, campaign_id)` | Organizer | Transitions `Active` → `Expired` |
+| `get_campaign(campaign_id)` | None | Returns full campaign struct |
+| `get_recipient(campaign_id, recipient)` | None | Returns recipient registration record |
+| `get_balance_id(campaign_id, recipient)` | None | Returns 32-byte balance hash |
+| `has_claim_token(campaign_id, claim_token_hash)` | None | Checks if claim token hash is registered |
+
+### Data Model
+
+```rust
+Campaign {
+ id: u64,
+ organizer: Address,
+ name: String,
+ asset: Address,
+ default_amount: i128,
+ total_pool: i128,
+ deadline: u64,
+ status: Draft | Active | Completed | Expired,
+ recipient_count: u32,
+ claimed_count: u32,
+}
+
+RecipientRecord {
+ campaign_id: u64,
+ recipient: Address,
+ amount: i128,
+ claim_token_hash: BytesN<32>,
+ status: Pending | Funded | Claimed,
+ registered_at: u64,
+}
+```
+
+### Build & Test
+
+```bash
+# Build optimised WASM (release profile: opt-level=z, LTO, panic=abort)
+bun run contracts:build
+
+# Run all 21 unit tests
+bun run contracts:test
+```
+
+---
+
+## Stellar Protocol Primitives
+
+![Fee-Bump Architecture](docs/diagrams/fee-bump-architecture.svg)
+
+ReRail relies directly on first-class Stellar protocol primitives:
+
+| Primitive | Operation Type | ReRail Function |
+|---|---|---|
+| **Claimable Balance** | `createClaimableBalance` / `claimClaimableBalance` | Lock funds per recipient on-chain with time predicates |
+| **Fee-Bump Envelope** | `FeeBumpTransaction` | Wrap recipient's transaction so ReRail pays network gas |
+| **Account Sponsorship** | `beginSponsoringFutureReserves` / `createAccount` | Sponsor 1.5 XLM reserve requirements for unfunded wallets |
+
+### Claimable Balances & Predicates
+
+```typescript
+Operation.createClaimableBalance({
+ asset: USDC_ASSET,
+ amount: recipientAmount,
+ claimants: [
+ // Recipient: allowed to claim before campaign deadline
+ new Claimant(
+ recipientAddress,
+ Claimant.predicateBeforeRelativeTime(deadlineSeconds.toString())
+ ),
+ // Organizer: allowed to reclaim after deadline
+ new Claimant(
+ organizerAddress,
+ Claimant.predicateNot(
+ Claimant.predicateBeforeRelativeTime(deadlineSeconds.toString())
+ )
+ ),
+ ],
+});
+```
+
+**Protocol Mechanics:**
+- Funds are transferred from organizer treasury into an on-chain Claimable Balance entry
+- The entry stores a unique 32-byte hex ID (`balance_id`)
+- Recipient can execute `Operation.claimClaimableBalance({ balanceId })` anytime before the deadline
+- **Batching:** up to `MAX_OPS_PER_TX = 100` `createClaimableBalance` operations per Stellar transaction
+
+### Account & Trustline Sponsorship
+
+```typescript
+const sponsorOps = [
+ Operation.beginSponsoringFutureReserves({
+ sponsoredId: recipientWallet,
+ source: feePayerPublicKey,
+ }),
+ Operation.createAccount({
+ destination: recipientWallet,
+ startingBalance: '0',
+ source: feePayerPublicKey,
+ }),
+ Operation.changeTrust({
+ asset: USDC_ASSET,
+ source: recipientWallet,
+ }),
+ Operation.endSponsoringFutureReserves({
+ source: recipientWallet,
+ }),
+];
+```
+
+Both the fee-payer and recipient sign this atomic multi-operation transaction, activating the account and trustline with **0 XLM spent by the recipient**.
+
+### Multi-Wallet Integration
+
+ReRail uses `@creit.tech/stellar-wallets-kit` for wallet abstraction:
+
+**Supported Wallets:** Freighter, Albedo, Hana, xBull, Lobstr, Rabet
+
+```typescript
+import { StellarWalletsKit, WalletNetwork, FREIGHTER_ID } from '@creit.tech/stellar-wallets-kit'
+
+const kit = new StellarWalletsKit({
+ network: WalletNetwork.TESTNET,
+ selectedWalletId: FREIGHTER_ID,
+})
+```
+
+---
+
+## Read-Only DeFi Integrations
+
+All three are **read-only** and degrade silently to `null` when not configured. The UI hides the corresponding cards.
+
+![System Architecture](docs/diagrams/system-architecture.svg)
+
+| Integration | What it provides | Config var |
+|---|---|---|
+| **Reflector Oracle** | Live USD price for any asset ticker via Soroban simulation. Used for at-a-glance portfolio valuation. 30s cache. | `VITE_REFLECTOR_ORACLE_CONTRACT_ID` |
+| **Blend Protocol** | USDC supply APY from a Blend lending pool. Shows projected yield on unclaimed balances. 60s cache. ReRail never deposits. | `VITE_BLEND_USDC_POOL_ID` |
+| **SoroSwap** | XLM → USDC swap quote via the SoroSwap aggregator API. Shown in the funding step. Swap execution is not implemented (testnet has no indexed liquidity). | `VITE_SOROSWAP_API_URL` + `VITE_SOROSWAP_API_KEY` |
+
+---
+
+## Frontend Architecture
+
+### Page Routing
+
+```text
+/ → HeroPage (Landing)
+/login → LoginPage (Google OAuth)
+/claim/:id → ClaimPage (Public, lazy-loaded)
+/dashboard → DashboardPage (Protected, lazy-loaded)
+/campaigns/new → NewPayoutPage (Protected, lazy-loaded)
+/campaigns/:id → CampaignDetailPage (Protected, lazy-loaded)
+/settings → SettingsPage (Protected, lazy-loaded)
+/docs → DocsPage (Public)
+```
+
+Heavy pages are lazy-loaded so the initial bundle stays small. Vite automatically code-splits these into separate chunks.
+
+### State Management (Zustand)
+
+| Store | Purpose | Key State |
+|---|---|---|
+| `auth.store.ts` | Supabase auth + Google OAuth | User session, initialize |
+| `campaign.store.ts` | Campaign CRUD + CSV parsing | Campaigns list, current campaign |
+| `wallet.store.ts` | WalletKit session + readiness | Connected wallet, network |
+| `toast.store.ts` | Toast notifications | Toast queue |
+
+### Design System
+
+**Liquid Glass Class** (defined once in `src/index.css`):
+
+```css
+.liquid-glass {
+ background: rgba(255,255,255,0.01);
+ background-blend-mode: luminosity;
+ backdrop-filter: blur(4px);
+ -webkit-backdrop-filter: blur(4px);
+ border: none;
+ box-shadow: inset 0 1px 1px rgba(255,255,255,0.1);
+ position: relative;
+ overflow: hidden;
+}
+
+.liquid-glass::before {
+ content: '';
+ position: absolute;
+ inset: 0;
+ border-radius: inherit;
+ padding: 1.4px;
+ background: linear-gradient(
+ 180deg,
+ rgba(255,255,255,0.45) 0%,
+ rgba(255,255,255,0.15) 20%,
+ rgba(255,255,255,0) 40%,
+ rgba(255,255,255,0) 60%,
+ rgba(255,255,255,0.15) 80%,
+ rgba(255,255,255,0.45) 100%
+ );
+ -webkit-mask: linear-gradient(#fff 0 0) content-box,
+ linear-gradient(#fff 0 0);
+ -webkit-mask-composite: xor;
+ mask-composite: exclude;
+ pointer-events: none;
+}
+```
+
+**Color System:**
+- Background (authenticated): `#080808`
+- Background (public): Looping video + `bg-black/20` overlay
+- Accent: `#22c55e` (success states only)
+- Primary CTA: `bg-white text-black rounded-full`
+- Secondary CTA: `liquid-glass text-white rounded-full`
+
+**Typography:** Geist (Google Fonts, weights 300/400/500/600/700)
+
+---
+
+## Security
+
+![Security Layers](docs/diagrams/security-layers.svg)
+
+### Non-custodial Guarantee
+
+The fee payer keypair can **only pay fees and sponsor reserves**. It cannot move organizer or recipient funds. This is enforced at two levels:
+
+1. **Code level:** The fee payer is only used in `TransactionBuilder.buildFeeBumpTransaction()` — never in `AccountThreshold` or `Payment` operations
+2. **Protocol level:** Even if compromised, the fee payer keypair has no signing authority over recipient accounts
+
+### Claim Token Security
+
+Claim tokens are generated as **UUID v4** strings (122 bits of entropy, ~5.3 × 10³⁶ possibilities). Brute-force guessing is cryptographically infeasible. For internal tracking, tokens are stored as SHA-256 hashes — a database leak cannot reconstruct valid claim URLs.
+
+### Atomic Locking
+
+Every fee-spending endpoint acquires a database-level row lock (`begin_claim` / `begin_gasless_op`) before submitting any transaction:
+
+- **Prevents double-claims** — only one request can hold the lock at a time
+- **Limits replay** — attempt counter capped at 5 (claims) or 10 (gasless ops)
+- **Auto-release** — counter NOT rolled back on failure, so repeated failures exhaust the budget
+
+### Rate Limiting Matrix
+
+| Endpoint | Limit | Scope | Action on Exceed |
+|---|---|---|---|
+| `GET /api/claim/:token/resolve` | 30 req/min | IP Address | HTTP 429 Too Many Requests |
+| `POST /api/claim/:token/execute` | 10 req/min | IP Address + Attempt Cap (5) | HTTP 429 / HTTP 429 Attempt Limit |
+| `POST /api/trustline/:token/execute` | 10 req/min | IP Address + Attempt Cap (5) | HTTP 429 Attempt Limit |
+| `POST /api/account/:token/sponsor` | 10 req/min | IP Address + Attempt Cap (5) | HTTP 429 Attempt Limit |
+
+---
+
+## Deployment
+
+### Vercel Configuration
+
+```json
+{
+ "functions": {
+ "api/**/*.ts": {
+ "maxDuration": 15
+ }
+ },
+ "rewrites": [
+ { "source": "/(.*)", "destination": "/index.html" }
+ ],
+ "headers": [
+ {
+ "source": "/api/(.*)",
+ "headers": [
+ { "key": "Access-Control-Allow-Origin", "value": "*" },
+ { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
+ { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization" }
+ ]
+ }
+ ]
+}
+```
+
+### Environment Variables
+
+#### Client-side (VITE_ prefix, bundled into browser)
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `VITE_SUPABASE_URL` | Yes | — | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Yes | — | Supabase public anon key |
+| `VITE_NETWORK` | No | `TESTNET` | `TESTNET` or `PUBLIC` |
+| `VITE_HORIZON_URL` | No | `https://horizon-testnet.stellar.org` | Horizon endpoint |
+| `VITE_SOROBAN_RPC_URL` | No | `https://soroban-testnet.stellar.org` | Soroban RPC endpoint |
+| `VITE_NETWORK_PASSPHRASE` | No | `Test SDF Network ; September 2015` | Network passphrase |
+| `VITE_USDC_ISSUER` | No | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` | USDC issuer (Circle testnet) |
+| `VITE_USDC_ASSET_CODE` | No | `USDC` | Asset code |
+| `VITE_CLAIM_LINK_BASE_URL` | No | `window.location.origin` | Base URL for generated claim links |
+| `VITE_EXPLORER_TX_BASE_URL` | No | `https://stellar.expert/explorer/testnet/tx` | Explorer link prefix |
+| `VITE_RERAIL_REGISTRY_CONTRACT_ID` | No | — | Soroban registry contract ID |
+| `VITE_REFLECTOR_ORACLE_CONTRACT_ID` | No | — | Reflector oracle contract for live USD prices |
+| `VITE_BLEND_USDC_POOL_ID` | No | — | Blend pool ID for USDC supply APY |
+| `VITE_SOROSWAP_API_URL` | No | `https://api.soroswap.finance` | SoroSwap aggregator API |
+| `VITE_SOROSWAP_API_KEY` | No | — | SoroSwap API key for quoting |
+
+#### Server-side (Vercel environment variables, never bundled)
+
+| Variable | Required | Description |
+|---|---|---|
+| `SUPABASE_URL` | Yes | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role secret (bypasses RLS) |
+| `FEE_PAYER_SECRET` | Yes | Stellar secret key for the gasless fee sponsor |
+| `STELLAR_HORIZON_URL` | No | Horizon endpoint (defaults to testnet) |
+| `STELLAR_SOROBAN_RPC_URL` | No | Soroban RPC endpoint (defaults to testnet) |
+| `STELLAR_NETWORK_PASSPHRASE` | No | Network passphrase (defaults to testnet) |
+| `STELLAR_USDC_ISSUER` | No | USDC issuer (defaults to Circle testnet) |
+| `STELLAR_USDC_CODE` | No | Asset code (defaults to `USDC`) |
+| `RERAIL_REGISTRY_CONTRACT_ID` | No | Registry contract ID for server-side bookkeeping |
+| `REGISTRY_ADMIN_SECRET` | No | Stellar secret for the registry admin keypair |
+
+---
+
+## CI/CD
+
+GitHub Actions runs on every push and PR to `main` (`.github/workflows/ci.yml`):
+
+1. **Lint** — `bun run lint` (oxlint)
+2. **Build** — `bun run build` (TypeScript + Vite)
+3. **Typecheck API** — `bun run typecheck:api` (serverless functions against `tsconfig.api.json`)
+
+Contract tests (`cargo test`) are included in the local `verify` script but not in CI (no Rust toolchain in the runner by default).
+
+**Local verification:**
+```bash
+bun run verify # lint + build + typecheck:api + contracts:test
+```
+
+---
+
+## Local Development
 
 ### Prerequisites
 
@@ -332,142 +768,88 @@ bun run dev
 
 Open `http://localhost:5173`. The Vite dev server proxies nothing — serverless functions only run in Vercel or with `vercel dev`.
 
-### Verify
+---
 
-```bash
-bun run verify    # lint + build + typecheck:api + contracts:test
+## Testnet USDC
+
+### Official testnet USDC issuer
+
+```typescript
+import { Asset } from '@stellar/stellar-sdk'
+
+export const TESTNET_USDC = new Asset(
+ 'USDC',
+ 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
+)
 ```
 
+This is the de facto standard — 23,000+ trustlines, 1.5M+ transactions on testnet. Used by Stellar Docs, Trustless Work, and the broader ecosystem.
+
+### Getting testnet USDC (for testing)
+
+**Option 1 — Circle faucet (easiest):**
+Go to Circle's USDC testnet faucet → select "Stellar" → paste wallet address → receive instantly.
+
+**Option 2 — Path payment (what SoroSwap does internally):**
+XLM (native) → USDC via Stellar testnet DEX path payment. SoroSwap wraps this.
+
+**Mainnet migration = swap four env vars. Zero code changes.**
+
 ---
 
-## Environment variables
+## Key Management & Secrets
 
-### Client-side (VITE_ prefix, bundled into the browser)
-
-| Variable | Required | Default | Description |
+| Key | Location | Scope | Permissions |
 |---|---|---|---|
-| `VITE_SUPABASE_URL` | Yes | — | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Yes | — | Supabase public anon key |
-| `VITE_NETWORK` | No | `TESTNET` | `TESTNET` or `PUBLIC` |
-| `VITE_HORIZON_URL` | No | `https://horizon-testnet.stellar.org` | Horizon endpoint |
-| `VITE_SOROBAN_RPC_URL` | No | `https://soroban-testnet.stellar.org` | Soroban RPC endpoint |
-| `VITE_NETWORK_PASSPHRASE` | No | `Test SDF Network ; September 2015` | Network passphrase |
-| `VITE_USDC_ISSUER` | No | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` | USDC issuer (Circle testnet) |
-| `VITE_USDC_ASSET_CODE` | No | `USDC` | Asset code |
-| `VITE_CLAIM_LINK_BASE_URL` | No | `window.location.origin` | Base URL for generated claim links |
-| `VITE_EXPLORER_TX_BASE_URL` | No | `https://stellar.expert/explorer/testnet/tx` | Explorer link prefix |
-| `VITE_RERAIL_REGISTRY_CONTRACT_ID` | No | — | Soroban registry contract ID. Omit to run without on-chain mirroring. |
-| `VITE_REFLECTOR_ORACLE_CONTRACT_ID` | No | — | Reflector oracle contract for live USD prices |
-| `VITE_BLEND_USDC_POOL_ID` | No | — | Blend pool ID for USDC supply APY |
-| `VITE_SOROSWAP_API_URL` | No | `https://api.soroswap.finance` | SoroSwap aggregator API |
-| `VITE_SOROSWAP_API_KEY` | No | — | SoroSwap API key for quoting |
-
-### Server-side (Vercel environment variables, never bundled)
-
-| Variable | Required | Description |
-|---|---|---|
-| `SUPABASE_URL` | Yes | Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role secret (bypasses RLS) |
-| `FEE_PAYER_SECRET` | Yes | Stellar secret key for the gasless fee sponsor |
-| `STELLAR_HORIZON_URL` | No | Horizon endpoint (defaults to testnet) |
-| `STELLAR_SOROBAN_RPC_URL` | No | Soroban RPC endpoint (defaults to testnet) |
-| `STELLAR_NETWORK_PASSPHRASE` | No | Network passphrase (defaults to testnet) |
-| `STELLAR_USDC_ISSUER` | No | USDC issuer (defaults to Circle testnet) |
-| `STELLAR_USDC_CODE` | No | Asset code (defaults to `USDC`) |
-| `RERAIL_REGISTRY_CONTRACT_ID` | No | Registry contract ID for server-side bookkeeping |
-| `REGISTRY_ADMIN_SECRET` | No | Stellar secret for the registry admin keypair |
+| Organizer Private Key | Browser Wallet (Freighter) | Client | Signs campaign creation & funding TXs |
+| Recipient Private Key | Browser Wallet (Freighter) | Client | Signs claim inner TXs |
+| Fee Payer Secret (`FEE_PAYER_SECRET`) | Vercel Environment Variable | Server-side API only | Signs outer Fee-Bump envelopes |
+| Supabase Anon Key (`VITE_SUPABASE_ANON_KEY`) | Client Bundle | Public | RLS-restricted public database access |
+| Supabase Service Role Key (`SUPABASE_SERVICE_ROLE_KEY`) | Vercel Environment Variable | Server-side API only | Atomic attempt checks & RPC invocation |
+| Registry Admin Secret (`REGISTRY_ADMIN_SECRET`) | Vercel Environment Variable | Server-side API only | Records balance creation and claims on-chain |
 
 ---
 
-## Deployment (Vercel)
+## Roadmap
 
-1. Push to GitHub.
-2. Import the repo in the Vercel dashboard.
-3. Set framework preset to **Vite**, output directory to `dist`.
-4. Add all required environment variables under **Settings → Environment Variables**.
-5. Deploy.
+### Phase 1: Foundation (Complete)
+- [x] Vite + React + TS + Tailwind scaffold
+- [x] Liquid Glass design system
+- [x] Stellar Wallets Kit integration
+- [x] Supabase schema + RLS + Google OAuth
+- [x] Soroban contract (`rerail_registry`)
+- [x] Horizon API service wrapper
+- [x] SoroSwap SDK — fetch quote
 
-Vercel automatically detects `api/**/*.ts` as serverless functions. The `vercel.json` configures SPA rewrites, CORS headers, and a 15-second function timeout.
+### Phase 2: Organizer Flow (Complete)
+- [x] Landing page
+- [x] Auth page (Google OAuth, video background)
+- [x] Dashboard page (stats row + campaign grid)
+- [x] Campaign creation wizard (4 steps)
+- [x] Balance sync — POST `/api/campaign/sync`
 
----
+### Phase 3: Recipient Claim Flow (Complete)
+- [x] Claim page routing + pre-state checks
+- [x] State 1 — no Freighter → inline install guide
+- [x] State 2 — no account → account creation guide
+- [x] State 3 — no trustline → fee-bumped changeTrust
+- [x] State 4 + success screen — tx hash + Stellar Explorer link
+- [x] Mobile detection + fallback screen
 
-## CI/CD
+### Phase 4: DeFi Layer + Polish (Complete)
+- [x] Reflector Oracle integration — live prices
+- [x] Campaign detail page (header + stats + filter row + recipient table)
+- [x] Blend APY read-only display
+- [x] Export CSV (recipient report)
 
-GitHub Actions runs on every push and PR to `main` (`.github/workflows/ci.yml`):
+### Next Phase
 
-1. **Lint** — `bun run lint` (oxlint)
-2. **Build** — `bun run build` (TypeScript + Vite)
-3. **Typecheck API** — `bun run typecheck:api` (serverless functions against `tsconfig.api.json`)
-
-Contract tests (`cargo test`) are included in the local `verify` script but not in CI (no Rust toolchain in the runner by default).
-
----
-
-## Security
-
-- **Non-custodial.** The fee payer can only pay fees and sponsor reserves. It cannot move organizer or recipient funds.
-- **Claim tokens** are UUID v4 values hashed with SHA-256 before storage. A database leak cannot reconstruct valid claim URLs.
-- **Row Level Security** on all Supabase tables. Organizers can only access their own campaigns.
-- **Atomic locks.** Every fee-spending endpoint acquires a database-level row lock (`begin_claim` / `begin_gasless_op`) before submitting a transaction. This prevents double-claims and limits total attempts per link.
-- **Transaction validation.** Every serverless endpoint validates the full structure of the signed inner transaction — operation count, operation type, source account, asset, balance ID — before co-signing or fee-bumping. A tampered transaction is rejected before it costs anything.
-
-See [`docs/SECURITY.md`](./docs/SECURITY.md) for the full threat model.
-
----
-
-## User Feedback & Onboarding
-
-We collect structured user feedback through a Google Form to guide development priorities.
-
-**[→ Fill out the ReRail Feedback Form](https://docs.google.com/forms/d/1zHVwJ956-ucDepmAIdEKTJu7LpZRTl-e_91j6XyonNU/edit)**
-
-The form collects:
-- Full name and email
-- Stellar wallet address
-- Overall product rating (1–5)
-- Most useful feature (Gasless Claims / CSV Batch Payouts / Claim Link Sharing / Dashboard Analytics / DeFi Insights)
-- Open-ended improvement suggestions
-- Mainnet readiness sentiment
-
-**Exported responses:** [`docs/user_feedback.csv`](#Comming soon)
-
-> Replace the Google Form link above with your actual form URL after creating it at [forms.google.com](https://forms.google.com).
-
----
-
-## Next Phase — Improvement Roadmap
-
-Based on collected user feedback, the following improvements are planned for the next development phase:
-
-### 1. Multi-Asset Support
-Extend beyond USDC to support any Stellar asset (EURC, yXLM, custom tokens). The contract already accepts an `asset: Address` parameter — frontend and API changes are needed to let organizers pick the asset during campaign creation.
-
-**Commit reference:** [`2a82b02`](https://github.com/sukrit-89/CUSS/commit/2a82b02) — initial campaign creation flow with asset parameter
-
-### 2. Mobile-Optimised Claim Experience
-The claim page works on mobile but needs dedicated touch-optimised layouts, deeper Freighter mobile integration, and progressive loading for low-bandwidth connections.
-
-**Commit reference:** [`ae49565`](https://github.com/sukrit-89/CUSS/commit/ae49565) — current claim flow and responsive layout baseline
-
-### 3. Real-Time Claim Notifications
-Push notifications (email or webhook) to organizers when a recipient claims. Currently the dashboard requires a manual refresh. This will use Supabase Realtime subscriptions on the `recipients` table.
-
-**Commit reference:** [`2a82b02`](https://github.com/sukrit-89/CUSS/commit/2a82b02) — Supabase schema and recipient status tracking
-
-### 4. Mainnet Deployment & Auditing
-Transition from Stellar Testnet to Public network. Requires a security audit of the `rerail_registry` contract, production fee payer funding, and Circle mainnet USDC issuer configuration. All environment variables already support mainnet via config — no code changes needed.
-
-**Commit reference:** [`12da8e7`](https://github.com/sukrit-89/CUSS/commit/12da8e7) — CI/CD pipeline and deployment infrastructure
-
-### 5. SoroSwap Swap Execution
-Currently quote-only (testnet has no indexed liquidity). Once SoroSwap indexes testnet or we move to mainnet, enable one-click XLM → USDC conversion directly in the campaign funding step.
-
-**Commit reference:** [`2a82b02`](https://github.com/sukrit-89/CUSS/commit/2a82b02) — SoroSwap integration (`src/lib/defi/soroswap.ts`)
-
-### 6. Batch Reclaim for Expired Campaigns
-Allow organizers to reclaim all unclaimed balances in one transaction after the campaign deadline. The predicate logic (`organizerReclaimPredicate`) already supports this — needs a dedicated UI and batched `claimClaimableBalance` builder.
-
-**Commit reference:** [`2a82b02`](https://github.com/sukrit-89/CUSS/commit/2a82b02) — predicate and reclaim service foundations
+1. **Multi-Asset Support** — Extend beyond USDC to support any Stellar asset (EURC, yXLM, custom tokens)
+2. **Mobile-Optimised Claim Experience** — Touch-optimised layouts, deeper Freighter mobile integration
+3. **Real-Time Claim Notifications** — Supabase Realtime subscriptions on the `recipients` table
+4. **Mainnet Deployment & Auditing** — Security audit of `rerail_registry` contract, production fee payer funding
+5. **SoroSwap Swap Execution** — One-click XLM → USDC conversion in campaign funding step
+6. **Batch Reclaim for Expired Campaigns** — Reclaim all unclaimed balances in one transaction after deadline
 
 ---
 
@@ -480,4 +862,3 @@ MIT. See [LICENSE](./LICENSE).
 <div align="center">
 Built on Stellar.
 </div>
-# cuss

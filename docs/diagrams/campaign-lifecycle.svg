@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="100%" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
+ <defs>
+ <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#22c55e" />
+ <stop offset="100%" stop-color="#16a34a" />
+ </linearGradient>
+ <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#3b82f6" />
+ <stop offset="100%" stop-color="#2563eb" />
+ </linearGradient>
+ <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#8b5cf6" />
+ <stop offset="100%" stop-color="#7c3aed" />
+ </linearGradient>
+ <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#f59e0b" />
+ <stop offset="100%" stop-color="#d97706" />
+ </linearGradient>
+ <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#22c55e" />
+ </marker>
+ <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#3b82f6" />
+ </marker>
+ <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#8b5cf6" />
+ </marker>
+ <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="#f59e0b" />
+ </marker>
+ <marker id="arrowWhite" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,6 L9,3 z" fill="rgba(255,255,255,0.5)" />
+ </marker>
+ </defs>
+
+ <!-- Background -->
+ <rect width="1200" height="800" fill="#0a0a0f" rx="16" />
+
+ <!-- Title -->
+ <text x="600" y="36" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="600" letter-spacing="0.5">Campaign Lifecycle &amp; Data Flow</text>
+ <text x="600" y="56" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="11" font-weight="400">End-to-end flow from creation to claim, with on-chain and off-chain coordination</text>
+
+ <!-- Organizer Flow (Top Half) -->
+ <rect x="40" y="75" width="1120" height="340" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="75" width="1120" height="28" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="98" width="1120" height="4" fill="url(#greenGrad)" />
+ <text x="60" y="93" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="600" letter-spacing="1.5">ORGANIZER FLOW — Setup &amp; Distribution</text>
+
+ <!-- Step 1: Create Campaign -->
+ <rect x="60" y="110" width="180" height="120" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <rect x="60" y="110" width="180" height="3" rx="1.5" fill="url(#blueGrad)" />
+ <text x="150" y="130" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="600">1. Create Campaign</text>
+ <text x="150" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">4-step wizard</text>
+ <text x="150" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">CSV upload + parse</text>
+ <text x="150" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">SoroSwap quote</text>
+ <text x="150" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Supabase insert</text>
+ <text x="150" y="215" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">status: draft</text>
+
+ <!-- Step 2: Fund + Create Claimable Balances -->
+ <rect x="280" y="110" width="200" height="120" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <rect x="280" y="110" width="200" height="3" rx="1.5" fill="url(#purpleGrad)" />
+ <text x="380" y="130" text-anchor="middle" fill="#8b5cf6" font-size="11" font-weight="600">2. Fund &amp; Create CBs</text>
+ <text x="380" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Organizer signs</text>
+ <text x="380" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">createClaimableBalance</text>
+ <text x="380" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">batch (max 100/tx)</text>
+ <text x="380" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Time predicates</text>
+ <text x="380" y="215" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">on-chain: Claimable Balances</text>
+
+ <!-- Step 3: Sync + Registry -->
+ <rect x="520" y="110" width="200" height="120" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <rect x="520" y="110" width="200" height="3" rx="1.5" fill="url(#greenGrad)" />
+ <text x="620" y="130" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600">3. Sync &amp; Activate</text>
+ <text x="620" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">POST /api/campaign/sync</text>
+ <text x="620" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Horizon effects</text>
+ <text x="620" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Balance ID resolution</text>
+ <text x="620" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Soroban: activate</text>
+ <text x="620" y="215" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">status: active</text>
+
+ <!-- Step 4: Share Links -->
+ <rect x="760" y="110" width="200" height="120" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <rect x="760" y="110" width="200" height="3" rx="1.5" fill="url(#amberGrad)" />
+ <text x="860" y="130" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="600">4. Share Links</text>
+ <text x="860" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Claim URLs generated</text>
+ <text x="860" y="163" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">rerail.app/claim/:token</text>
+ <text x="860" y="178" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Copy / Email / DM</text>
+ <text x="860" y="193" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">UUID v4 tokens</text>
+ <text x="860" y="215" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">High entropy (122 bits)</text>
+
+ <!-- Recipient Flow (Bottom Half) -->
+ <rect x="40" y="430" width="1120" height="320" rx="10" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="430" width="1120" height="28" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+ <rect x="40" y="453" width="1120" height="4" fill="url(#blueGrad)" />
+ <text x="60" y="448" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="600" letter-spacing="1.5">RECIPIENT FLOW — Gasless Claim</text>
+
+ <!-- R: Open Link -->
+ <rect x="60" y="465" width="180" height="100" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <text x="150" y="485" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">R1. Open Link</text>
+ <text x="150" y="502" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">GET /claim/:token/resolve</text>
+ <text x="150" y="517" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">UUID lookup</text>
+ <text x="150" y="532" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">SHA-256 hash check</text>
+ <text x="150" y="555" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Return: amount, deadline</text>
+
+ <!-- R: Wallet State Machine -->
+ <rect x="280" y="465" width="200" height="100" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <text x="380" y="485" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">R2. Wallet Machine</text>
+ <text x="380" y="502" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">5-state polling</text>
+ <text x="380" y="517" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">No Wallet → No Acct</text>
+ <text x="380" y="532" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">No Trustline → Ready</text>
+ <text x="380" y="555" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">2s interval</text>
+
+ <!-- R: Sign -->
+ <rect x="520" y="465" width="180" height="100" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <text x="610" y="485" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">R3. Sign Inner TX</text>
+ <text x="610" y="502" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Wallet signs locally</text>
+ <text x="610" y="517" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">claimClaimableBalance</text>
+ <text x="610" y="532" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">XDR returned</text>
+ <text x="610" y="555" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Never leaves client</text>
+
+ <!-- R: Fee Bump -->
+ <rect x="740" y="465" width="200" height="100" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" filter="url(#shadow)" />
+ <text x="840" y="485" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">R4. Fee-Bump &amp; Submit</text>
+ <text x="840" y="502" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">POST /api/claim/execute</text>
+ <text x="840" y="517" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Inner TX validation</text>
+ <text x="840" y="532" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Fee payer co-signs</text>
+ <text x="840" y="555" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Submit to Horizon</text>
+
+ <!-- R: Success -->
+ <rect x="980" y="465" width="160" height="100" rx="8" fill="rgba(34,197,94,0.05)" stroke="rgba(34,197,94,0.2)" filter="url(#shadow)" />
+ <text x="1060" y="485" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600">R5. Success</text>
+ <text x="1060" y="502" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Tx confirmed</text>
+ <text x="1060" y="517" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Supabase: claimed</text>
+ <text x="1060" y="532" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Return tx_hash</text>
+ <text x="1060" y="555" text-anchor="middle" fill="rgba(255,255,255,0.25)" font-size="8">Stellar Explorer link</text>
+
+ <!-- Recipient State Machine Detail -->
+ <rect x="60" y="590" width="1080" height="135" rx="8" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" />
+ <text x="80" y="610" fill="rgba(255,255,255,0.4)" font-size="10" font-weight="500">Recipient State Machine Detail (client-side, 2s polling)</text>
+
+ <!-- State boxes -->
+ <rect x="100" y="620" width="100" height="40" rx="6" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.2)" />
+ <text x="150" y="636" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">No Wallet</text>
+ <text x="150" y="650" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="8">Install guide</text>
+
+ <rect x="230" y="620" width="100" height="40" rx="6" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.2)" />
+ <text x="280" y="636" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">No Account</text>
+ <text x="280" y="650" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="8">→ /sponsor</text>
+
+ <rect x="360" y="620" width="100" height="40" rx="6" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.2)" />
+ <text x="410" y="636" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">No Trustline</text>
+ <text x="410" y="650" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="8">→ /trustline</text>
+
+ <rect x="490" y="620" width="100" height="40" rx="6" fill="rgba(34,197,94,0.08)" stroke="rgba(34,197,94,0.2)" />
+ <text x="540" y="636" text-anchor="middle" fill="#22c55e" font-size="9" font-weight="600">Ready</text>
+ <text x="540" y="650" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="8">→ /execute</text>
+
+ <rect x="620" y="620" width="100" height="40" rx="6" fill="rgba(34,197,94,0.08)" stroke="rgba(34,197,94,0.2)" />
+ <text x="670" y="636" text-anchor="middle" fill="#22c55e" font-size="9" font-weight="600">Claimed</text>
+ <text x="670" y="650" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="8">Tx hash</text>
+
+ <!-- Mobile Fallback -->
+ <rect x="760" y="620" width="120" height="40" rx="6" fill="rgba(239,68,68,0.08)" stroke="rgba(239,68,68,0.2)" />
+ <text x="820" y="636" text-anchor="middle" fill="#ef4444" font-size="9" font-weight="600">Mobile Fallback</text>
+ <text x="820" y="650" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="8">Desktop required</text>
+
+ <!-- State transitions -->
+ <line x1="200" y1="640" x2="230" y2="640" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+ <line x1="330" y1="640" x2="360" y2="640" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+ <line x1="460" y1="640" x2="490" y2="640" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrowGreen)" />
+ <line x1="590" y1="640" x2="620" y2="640" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrowGreen)" />
+
+ <!-- Legend -->
+ <rect x="60" y="740" width="1080" height="35" rx="6" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.04)" />
+ <text x="80" y="758" fill="rgba(255,255,255,0.4)" font-size="9" font-weight="500">LEGEND:</text>
+ <text x="160" y="758" fill="rgba(255,255,255,0.35)" font-size="9">Solid arrows = progression · Dashed arrows = conditional/optional</text>
+ <text x="500" y="758" fill="rgba(255,255,255,0.35)" font-size="9">Blue = Organizer flow · Green = Success · Amber = Pending · Red = Error</text>
+</svg>
