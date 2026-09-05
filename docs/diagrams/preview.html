@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReRail Diagrams Preview</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0a0a0f; color: #fff; font-family: system-ui, sans-serif; padding: 2rem; }
+h1 { text-align: center; margin-bottom: 2rem; font-size: 2rem; color: #fff; }
+h2 { text-align: center; margin: 3rem 0 1rem; font-size: 1.5rem; color: #22c55e; }
+.diagram-container { max-width: 1200px; margin: 0 auto 4rem; background: #0a0a0f; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 1rem; }
+.diagram-container svg { width: 100%; height: auto; display: block; }
+.nav { text-align: center; margin-bottom: 3rem; }
+.nav a { color: #3b82f6; margin: 0 1rem; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>ReRail — Premium Diagrams Preview</h1>
+
+<div class="nav">
+<a href="#system">System</a>
+<a href="#campaign">Campaign</a>
+<a href="#claim">Claim</a>
+<a href="#fee">Fee-Bump</a>
+<a href="#database">Database</a>
+<a href="#security">Security</a>
+<a href="#api">API</a>
+</div>
+
+<div id="system" class="diagram-container">
+<h2>1. System Architecture</h2>
+<object data="docs/diagrams/system-architecture.svg" type="image/svg+xml"></object>
+</div>
+
+<div id="campaign" class="diagram-container">
+<h2>2. Campaign Lifecycle</h2>
+<object data="docs/diagrams/campaign-lifecycle.svg" type="image/svg+xml"></object>
+</div>
+
+<div id="claim" class="diagram-container">
+<h2>3. Claim State Machine</h2>
+<object data="docs/diagrams/claim-state-machine.svg" type="image/svg+xml"></object>
+</div>
+
+<div id="fee" class="diagram-container">
+<h2>4. Fee-Bump Architecture</h2>
+<object data="docs/diagrams/fee-bump-architecture.svg" type="image/svg+xml"></object>
+</div>
+
+<div id="database" class="diagram-container">
+<h2>5. Database Schema</h2>
+<object data="docs/diagrams/database-schema.svg" type="image/svg+xml"></object>
+</div>
+
+<div id="security" class="diagram-container">
+<h2>6. Security Layers</h2>
+<object data="docs/diagrams/security-layers.svg" type="image/svg+xml"></object>
+</div>
+
+<div id="api" class="diagram-container">
+<h2>7. API Flow</h2>
+<object data="docs/diagrams/api-flow.svg" type="image/svg+xml"></object>
+</div>
+
+</body>
+</html>

@@ -1,103 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="100%" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" width="100%" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif">
  <defs>
+ <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#22c55e" />
+ <stop offset="100%" stop-color="#10b981" />
+ </linearGradient>
+ <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#3b82f6" />
+ <stop offset="100%" stop-color="#6366f1" />
+ </linearGradient>
+ <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#a855f7" />
+ <stop offset="100%" stop-color="#6366f1" />
+ </linearGradient>
+ <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+ <stop offset="0%" stop-color="#f59e0b" />
+ <stop offset="100%" stop-color="#ef4444" />
+ </linearGradient>
  <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="0%">
  <stop offset="0%" stop-color="#ef4444" />
  <stop offset="100%" stop-color="#dc2626" />
  </linearGradient>
- <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
- <stop offset="0%" stop-color="#f97316" />
- <stop offset="100%" stop-color="#ea580c" />
- </linearGradient>
- <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="0%">
- <stop offset="0%" stop-color="#f59e0b" />
- <stop offset="100%" stop-color="#d97706" />
- </linearGradient>
- <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
- <stop offset="0%" stop-color="#3b82f6" />
- <stop offset="100%" stop-color="#2563eb" />
- </linearGradient>
- <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
- <stop offset="0%" stop-color="#22c55e" />
- <stop offset="100%" stop-color="#16a34a" />
- </linearGradient>
- <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
- <stop offset="0%" stop-color="#8b5cf6" />
- <stop offset="100%" stop-color="#7c3aed" />
- </linearGradient>
- <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
- <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.4"/>
+
+ <filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">
+ <feGaussianBlur in="SourceAlpha" stdDeviation="6"/>
+ <feOffset dx="0" dy="3" result="offsetblur"/>
+ <feComponentTransfer>
+ <feFuncA type="linear" slope="0.3"/>
+ </feComponentTransfer>
+ <feMerge>
+ <feMergeNode/>
+ <feMergeNode in="SourceGraphic"/>
+ </feMerge>
  </filter>
+
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+ <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.015)" stroke-width="1"/>
+ </pattern>
+
+ <marker id="arrowWhite" markerWidth="12" markerHeight="12" refX="10" refY="3" orient="auto" markerUnits="strokeWidth">
+ <path d="M0,0 L0,7 L10,3 z" fill="rgba(255,255,255,0.4)" />
+ </marker>
  </defs>
 
- <!-- Background -->
- <rect width="1200" height="750" fill="#0a0a0f" rx="16" />
+ <rect width="1200" height="880" fill="#0a0a0f" rx="20" />
+ <rect width="1200" height="880" fill="url(#grid)" rx="20" />
 
- <!-- Title -->
- <text x="600" y="36" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="600" letter-spacing="0.5">Security Architecture — Defense in Depth</text>
- <text x="600" y="56" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="11" font-weight="400">5-layer security model protecting organizer and recipient funds</text>
+ <text x="600" y="42" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="600" letter-spacing="0.5">Security Architecture — 5-Layer Defense in Depth</text>
+ <text x="600" y="62" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="11" font-weight="400">Non-custodial guarantees · Cryptographic protection · Rate limiting · Atomic locking · Secrets isolation</text>
 
- <!-- Layer 1: Protocol Security -->
- <rect x="40" y="80" width="1120" height="120" rx="10" fill="rgba(239,68,68,0.03)" stroke="rgba(239,68,68,0.15)" stroke-width="1.5" />
- <rect x="40" y="80" width="1120" height="28" rx="10" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.15)" stroke-width="1.5" />
- <text x="60" y="98" fill="#ef4444" font-size="12" font-weight="600">Layer 1: Protocol Security — Stellar Consensus</text>
- <text x="60" y="122" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="500">Claimable Balance Predicates</text>
- <text x="60" y="140" fill="rgba(255,255,255,0.35)" font-size="9">Organizer cannot reclaim before deadline (Claimant.predicateNot)</text>
- <text x="60" y="155" fill="rgba(255,255,255,0.35)" font-size="9">Recipient can only claim before deadline (predicateBeforeRelativeTime)</text>
- <text x="60" y="170" fill="rgba(255,255,255,0.35)" font-size="9">Consensus-enforced — no code path can bypass</text>
- <text x="60" y="185" fill="rgba(255,255,255,0.3)" font-size="9">Non-custodial fee payer keypair — cannot move funds, only pay fees</text>
- <rect x="950" y="110" width="180" height="60" rx="6" fill="rgba(239,68,68,0.08)" stroke="rgba(239,68,68,0.2)" />
- <text x="1040" y="128" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="600">Mitigates T1</text>
- <text x="1040" y="143" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Early reclaim</text>
- <text x="1040" y="158" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">prevention</text>
+ <!-- Layer 1: Protocol -->
+ <rect x="60" y="85" width="1080" height="140" rx="12" fill="rgba(34,197,94,0.05)" stroke="rgba(34,197,94,0.2)" stroke-width="1.5" filter="url(#cardShadow)" />
+ <rect x="60" y="85" width="180" height="140" rx="12" fill="rgba(34,197,94,0.12)" stroke="rgba(34,197,94,0.3)" stroke-width="1.5" />
+ <text x="150" y="112" text-anchor="middle" fill="#22c55e" font-size="13" font-weight="700">Layer 1</text>
+ <text x="150" y="130" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="600">Protocol</text>
+ <text x="150" y="148" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Stellar Consensus</text>
+ <text x="150" y="166" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">Enforced at</text>
+ <text x="150" y="182" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">protocol level</text>
 
- <!-- Layer 2: Cryptographic Security -->
- <rect x="40" y="215" width="1120" height="120" rx="10" fill="rgba(248,113,113,0.03)" stroke="rgba(248,113,113,0.12)" stroke-width="1.5" />
- <rect x="40" y="215" width="1120" height="28" rx="10" fill="rgba(248,113,113,0.05)" stroke="rgba(248,113,113,0.12)" stroke-width="1.5" />
- <text x="60" y="233" fill="#f97316" font-size="12" font-weight="600">Layer 2: Cryptographic Security</text>
- <text x="60" y="257" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="500">Token Entropy &amp; Hashing</text>
- <text x="60" y="275" fill="rgba(255,255,255,0.35)" font-size="9">Claim tokens: UUID v4 (122 bits entropy, ~5.3 × 10^36 possibilities)</text>
- <text x="60" y="290" fill="rgba(255,255,255,0.35)" font-size="9">Internal tracking: SHA-256 hash of UUID — database leak cannot reconstruct URLs</text>
- <text x="60" y="305" fill="rgba(255,255,255,0.35)" font-size="9">Brute-force enumeration: cryptographically infeasible</text>
- <text x="60" y="320" fill="rgba(255,255,255,0.3)" font-size="9">Status transitions are irreversible on-chain (claimable balance consumed)</text>
- <rect x="950" y="245" width="180" height="60" rx="6" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.2)" />
- <text x="1040" y="263" text-anchor="middle" fill="#f97316" font-size="10" font-weight="600">Mitigates T2</text>
- <text x="1040" y="278" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Link guessing</text>
- <text x="1040" y="293" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">/ enumeration</text>
+ <text x="260" y="112" fill="#ffffff" font-size="12" font-weight="600">Claimable Balance Predicates</text>
+ <text x="260" y="130" fill="rgba(255,255,255,0.4)" font-size="10">Recipient: predicateBeforeRelativeTime(deadline) — can only claim before deadline</text>
+ <text x="260" y="148" fill="rgba(255,255,255,0.35)" font-size="10">Organizer: predicateNot(predicateBeforeRelativeTime(deadline)) — can reclaim AFTER deadline</text>
+ <text x="260" y="166" fill="rgba(255,255,255,0.3)" font-size="9">Non-custodial fee payer — can only pay fees, never move funds</text>
+ <text x="260" y="184" fill="rgba(255,255,255,0.25)" font-size="9">Consensus-enforced — no code path can bypass</text>
 
- <!-- Layer 3: Application Security -->
- <rect x="40" y="350" width="1120" height="120" rx="10" fill="rgba(245,158,11,0.03)" stroke="rgba(245,158,11,0.12)" stroke-width="1.5" />
- <rect x="40" y="350" width="1120" height="28" rx="10" fill="rgba(245,158,11,0.05)" stroke="rgba(245,158,11,0.12)" stroke-width="1.5" />
- <text x="60" y="368" fill="#f59e0b" font-size="12" font-weight="600">Layer 3: Application Security</text>
- <text x="60" y="392" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="500">Serverless Endpoint Hardening</text>
- <text x="60" y="410" fill="rgba(255,255,255,0.35)" font-size="9">Inner TX validation: operation count, type, source account, asset, balance ID</text>
- <text x="60" y="425" fill="rgba(255,255,255,0.35)" font-size="9">IP-based rate limiting: 30/min (resolve), 10/min (execute)</text>
- <text x="60" y="440" fill="rgba(255,255,255,0.35)" font-size="9">CSV formula injection protection: strips =, +, -, @, \t, \r from all fields</text>
- <text x="60" y="455" fill="rgba(255,255,255,0.3)" font-size="9">Bearer auth on /sync: organizer session required</text>
- <rect x="950" y="380" width="180" height="60" rx="6" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.2)" />
- <text x="1040" y="398" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="600">Mitigates T3</text>
- <text x="1040" y="413" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Fee payer</text>
- <text x="1040" y="428" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">drainage</text>
+ <!-- Layer 2: Crypto -->
+ <rect x="60" y="240" width="1080" height="140" rx="12" fill="rgba(59,130,246,0.05)" stroke="rgba(59,130,246,0.2)" stroke-width="1.5" filter="url(#cardShadow)" />
+ <rect x="60" y="240" width="180" height="140" rx="12" fill="rgba(59,130,246,0.12)" stroke="rgba(59,130,246,0.3)" stroke-width="1.5" />
+ <text x="150" y="267" text-anchor="middle" fill="#3b82f6" font-size="13" font-weight="700">Layer 2</text>
+ <text x="150" y="285" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="600">Crypto</text>
+ <text x="150" y="303" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">UUID v4 + SHA-256</text>
+ <text x="150" y="321" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">122-bit entropy</text>
+ <text x="150" y="337" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">irreversible</text>
 
- <!-- Layer 4: Database Security -->
- <rect x="40" y="485" width="1120" height="120" rx="10" fill="rgba(59,130,246,0.03)" stroke="rgba(59,130,246,0.12)" stroke-width="1.5" />
- <rect x="40" y="485" width="1120" height="28" rx="10" fill="rgba(59,130,246,0.05)" stroke="rgba(59,130,246,0.12)" stroke-width="1.5" />
- <text x="60" y="503" fill="#3b82f6" font-size="12" font-weight="600">Layer 4: Database Security</text>
- <text x="60" y="527" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="500">Row Level Security + Atomic Locking</text>
- <text x="60" y="545" fill="rgba(255,255,255,0.35)" font-size="9">RLS policies: organizers can only access their own campaigns (auth.uid() = organizer_id)</text>
- <text x="60" y="560" fill="rgba(255,255,255,0.35)" font-size="9">Atomic RPCs: begin_claim() locks row + increments counter (max 5 attempts)</text>
- <text x="60" y="575" fill="rgba(255,255,255,0.35)" font-size="9">release_claim(): returns to pending on failure, counter NOT rolled back</text>
- <text x="60" y="590" fill="rgba(255,255,255,0.3)" font-size="9">Token burned on first success — replay structurally impossible</text>
- <rect x="950" y="515" width="180" height="60" rx="6" fill="rgba(59,130,246,0.08)" stroke="rgba(59,130,246,0.2)" />
- <text x="1040" y="533" text-anchor="middle" fill="#3b82f6" font-size="10" font-weight="600">Mitigates T4</text>
- <text x="1040" y="548" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="9">Cross-organizer</text>
- <text x="1040" y="563" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">data access</text>
+ <text x="260" y="267" fill="#ffffff" font-size="12" font-weight="600">Claim Token Security</text>
+ <text x="260" y="285" fill="rgba(255,255,255,0.4)" font-size="10">UUID v4 tokens: 122 bits entropy (~5.3 × 10³⁶ possibilities) — brute force cryptographically infeasible</text>
+ <text x="260" y="303" fill="rgba(255,255,255,0.35)" font-size="10">SHA-256 hash for internal tracking — database leak cannot reconstruct valid claim URLs</text>
+ <text x="260" y="321" fill="rgba(255,255,255,0.3)" font-size="9">Status transitions irreversible on-chain (claimable balance consumed)</text>
+ <text x="260" y="339" fill="rgba(255,255,255,0.25)" font-size="9">Token burned on first success — replay structurally impossible</text>
 
- <!-- Layer 5: Secrets Isolation -->
- <rect x="40" y="620" width="1120" height="100" rx="10" fill="rgba(139,92,246,0.03)" stroke="rgba(139,92,246,0.12)" stroke-width="1.5" />
- <rect x="40" y="620" width="1120" height="28" rx="10" fill="rgba(139,92,246,0.05)" stroke="rgba(139,92,246,0.12)" stroke-width="1.5" />
- <text x="60" y="638" fill="#8b5cf6" font-size="12" font-weight="600">Layer 5: Secrets Isolation</text>
- <text x="60" y="662" fill="rgba(255,255,255,0.5)" font-size="10" font-weight="500">Key Management Architecture</text>
- <text x="60" y="680" fill="rgba(255,255,255,0.35)" font-size="9">4 isolated keypairs: Organizer (client), Recipient (client), Fee Payer (server), Registry Admin (server)</text>
- <text x="60" y="695" fill="rgba(255,255,255,0.35)" font-size="9">Fee payer: Vercel env var, signs outer envelope only, server-side only</text>
- <text x="60" y="710" fill="rgba(255,255,255,0.3)" font-size="9">Service role key: Supabase env var, atomic RPC invocation, never in client bundle</text>
+ <!-- Layer 3: App -->
+ <rect x="60" y="395" width="1080" height="140" rx="12" fill="rgba(139,92,246,0.05)" stroke="rgba(139,92,246,0.2)" stroke-width="1.5" filter="url(#cardShadow)" />
+ <rect x="60" y="395" width="180" height="140" rx="12" fill="rgba(139,92,246,0.12)" stroke="rgba(139,92,246,0.3)" stroke-width="1.5" />
+ <text x="150" y="422" text-anchor="middle" fill="#a855f7" font-size="13" font-weight="700">Layer 3</text>
+ <text x="150" y="440" text-anchor="middle" fill="#a855f7" font-size="11" font-weight="600">App</text>
+ <text x="150" y="458" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Validation +</text>
+ <text x="150" y="474" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Rate Limit</text>
+ <text x="150" y="490" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">+ Input Sanitization</text>
+
+ <text x="260" y="422" fill="#ffffff" font-size="12" font-weight="600">Inner TX Validation &amp; Rate Limiting</text>
+ <text x="260" y="440" fill="rgba(255,255,255,0.4)" font-size="10">Every endpoint validates the full inner transaction structure before fee-bumping</text>
+ <text x="260" y="458" fill="rgba(255,255,255,0.35)" font-size="10">Operation count, type, source account, asset, balance ID — all verified field-by-field</text>
+ <text x="260" y="476" fill="rgba(255,255,255,0.3)" font-size="9">IP-based rate limiting: 30/min (resolve) · 10/min (execute/trustline/sponsor)</text>
+ <text x="260" y="494" fill="rgba(255,255,255,0.25)" font-size="9">CSV formula injection protection: strips =, +, -, @, \t, \r from all parsed fields</text>
+
+ <!-- Layer 4: DB -->
+ <rect x="60" y="550" width="1080" height="140" rx="12" fill="rgba(245,158,11,0.05)" stroke="rgba(245,158,11,0.2)" stroke-width="1.5" filter="url(#cardShadow)" />
+ <rect x="60" y="550" width="180" height="140" rx="12" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.3)" stroke-width="1.5" />
+ <text x="150" y="577" text-anchor="middle" fill="#f59e0b" font-size="13" font-weight="700">Layer 4</text>
+ <text x="150" y="595" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="600">Database</text>
+ <text x="150" y="613" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">RLS + Atomic</text>
+ <text x="150" y="629" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Locking</text>
+ <text x="150" y="645" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">+ Token Burning</text>
+
+ <text x="260" y="577" fill="#ffffff" font-size="12" font-weight="600">Row Level Security &amp; Atomic Locking</text>
+ <text x="260" y="595" fill="rgba(255,255,255,0.4)" font-size="10">RLS policies on all tables — organizers only access their own campaigns (auth.uid() = organizer_id)</text>
+ <text x="260" y="613" fill="rgba(255,255,255,0.35)" font-size="10">Atomic locking RPCs: begin_claim() locks row + increments counter (max 5 attempts)</text>
+ <text x="260" y="631" fill="rgba(255,255,255,0.3)" font-size="9">Prevents double-claims, replay attacks, and fee payer drainage</text>
+ <text x="260" y="649" fill="rgba(255,255,255,0.25)" font-size="9">Counter NOT rolled back on failure — repeated failures exhaust the budget</text>
+
+ <!-- Layer 5: Secrets -->
+ <rect x="60" y="705" width="1080" height="140" rx="12" fill="rgba(239,68,68,0.05)" stroke="rgba(239,68,68,0.2)" stroke-width="1.5" filter="url(#cardShadow)" />
+ <rect x="60" y="705" width="180" height="140" rx="12" fill="rgba(239,68,68,0.12)" stroke="rgba(239,68,68,0.3)" stroke-width="1.5" />
+ <text x="150" y="732" text-anchor="middle" fill="#ef4444" font-size="13" font-weight="700">Layer 5</text>
+ <text x="150" y="750" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="600">Secrets</text>
+ <text x="150" y="768" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Isolation &amp;</text>
+ <text x="150" y="784" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-size="9">Key Management</text>
+ <text x="150" y="800" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="9">4 isolated keypairs</text>
+
+ <text x="260" y="732" fill="#ffffff" font-size="12" font-weight="600">Secrets Isolation — 4 Keypairs</text>
+ <text x="260" y="750" fill="rgba(255,255,255,0.4)" font-size="10">Organizer (client) · Recipient (client) · Fee Payer (server) · Registry Admin (server)</text>
+ <text x="260" y="768" fill="rgba(255,255,255,0.35)" font-size="10">Fee payer: Vercel env var, signs outer envelope only, server-side only</text>
+ <text x="260" y="786" fill="rgba(255,255,255,0.3)" font-size="9">Service role key: Supabase env var, atomic RPC invocation, never in client bundle</text>
+ <text x="260" y="804" fill="rgba(255,255,255,0.25)" font-size="9">None of the server keys can sign inner transactions — isolation guaranteed by architecture</text>
 </svg>
